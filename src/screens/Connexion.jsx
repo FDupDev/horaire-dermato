@@ -20,9 +20,22 @@ export default function Connexion() {
   };
   const verifier = async (e) => {
     e.preventDefault(); setErreur(''); setOccupe(true);
-    const { error } = await supabase.auth.verifyOtp({ email: courriel.trim(), token: code.trim(), type: 'email' });
+    const saisie = code.trim();
+    let res;
+    if (/^https?:\/\//i.test(saisie) || saisie.includes('token=')) {
+      // Lien copié depuis le courriel : on en extrait le jeton (utile dans l'app installée sur iPhone)
+      try {
+        const u = new URL(saisie);
+        const jeton = u.searchParams.get('token') || u.searchParams.get('token_hash');
+        const type = u.searchParams.get('type') || 'magiclink';
+        if (!jeton) throw new Error('lien');
+        res = await supabase.auth.verifyOtp({ token_hash: jeton, type });
+      } catch { res = { error: new Error('lien') }; }
+    } else {
+      res = await supabase.auth.verifyOtp({ email: courriel.trim(), token: saisie, type: 'email' });
+    }
     setOccupe(false);
-    if (error) setErreur('Code invalide ou expiré. Demande un nouveau code.');
+    if (res.error) setErreur('Lien ou code invalide ou expiré. Demande un nouveau courriel.');
   };
 
   return (
@@ -36,20 +49,20 @@ export default function Connexion() {
         <form className="carte" onSubmit={envoyer}>
           <label className="etiquette" htmlFor="c" style={{ marginTop: 0 }}>Ton courriel</label>
           <input id="c" className="champ" type="email" inputMode="email" autoComplete="email" required value={courriel} onChange={(e) => setCourriel(e.target.value)} />
-          <button className="bouton large" style={{ marginTop: 12 }} disabled={occupe}>Recevoir un code de connexion</button>
+          <button className="bouton large" style={{ marginTop: 12 }} disabled={occupe}>Recevoir un lien de connexion</button>
           {erreur && <div className="erreur">{erreur}</div>}
-          <p className="petit" style={{ marginBottom: 0 }}>Pas de mot de passe : tu reçois un code par courriel. Seules les personnes inscrites par l'administratrice ont accès à l'horaire.</p>
+          <p className="petit" style={{ marginBottom: 0 }}>Pas de mot de passe : tu reçois un lien de connexion par courriel. Seules les personnes inscrites par l'administratrice ont accès à l'horaire.</p>
         </form>
       ) : (
         <form className="carte" onSubmit={verifier}>
           <p style={{ marginTop: 0 }}>Un courriel a été envoyé à <b>{courriel}</b>.</p>
-          <label className="etiquette" htmlFor="k">Code reçu</label>
-          <input id="k" className="champ" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={10} value={code} onChange={(e) => setCode(e.target.value)}
-            style={{ fontSize: 24, letterSpacing: 6, textAlign: 'center' }} />
+          <p className="petit" style={{ marginTop: 0 }}><b>Le plus simple :</b> touche le lien dans le courriel (il peut être en anglais : « Log In » ou « Confirm email address »). L'horaire s'ouvre, déjà connecté.</p>
+          <p className="petit"><b>App installée sur iPhone :</b> fais un appui long sur ce lien, choisis « Copier », puis colle-le ici.</p>
+          <label className="etiquette" htmlFor="k">Lien copié (ou code reçu)</label>
+          <input id="k" className="champ" autoComplete="one-time-code" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} placeholder="https://… ou 123456" />
           <button className="bouton large" style={{ marginTop: 12 }} disabled={occupe || code.trim().length < 6}>Me connecter</button>
           {erreur && <div className="erreur">{erreur}</div>}
-          <p className="petit">Si le courriel contient plutôt un bouton ou un lien, touche-le : il ouvre l'app déjà connectée (dans le navigateur).</p>
-          <button type="button" className="lien" onClick={() => { setEtape('courriel'); setCode(''); }}>Changer de courriel ou renvoyer un code</button>
+          <button type="button" className="lien" onClick={() => { setEtape('courriel'); setCode(''); }}>Changer de courriel ou renvoyer le courriel</button>
         </form>
       )}
     </div>
