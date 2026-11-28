@@ -9,8 +9,8 @@ export default function PasAcces({ session, apresInit }) {
   useEffect(() => { supabase.rpc('admin_existe').then(({ data }) => setAdminExiste(!!data)); }, []);
   const reclamer = async (e) => {
     e.preventDefault(); setErreur('');
-    const { error } = await supabase.rpc('reclamer_admin', { code: code.trim(), nom });
-    if (error) setErreur(error.message); else apresInit();
+    const { data, error } = await supabase.rpc('reclamer_admin', { code: code.trim(), nom });
+    if (error) setErreur(error.message); else if (data?.erreur) setErreur(data.erreur); else apresInit();
   };
   return (
     <div style={{ paddingTop: 40 }}>
@@ -23,7 +23,7 @@ export default function PasAcces({ session, apresInit }) {
       {adminExiste === false && (
         <form className="carte" onSubmit={reclamer}>
           <h2>Première installation</h2>
-          <p className="petit" style={{ marginTop: 0 }}>Aucune administratrice n'est encore définie. Si tu as le code d'initialisation, entre-le pour devenir administrateur.</p>
+          <p className="petit" style={{ marginTop: 0 }}>Aucun administrateur n'est encore défini. Si tu as le code d'initialisation, entre-le pour devenir administrateur.</p>
           <label className="etiquette">Ton nom</label>
           <input className="champ" value={nom} onChange={(e) => setNom(e.target.value)} placeholder="ex. Francis" />
           <label className="etiquette">Code d'initialisation</label>
