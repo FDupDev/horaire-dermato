@@ -1,0 +1,19 @@
+name: Réveil quotidien de la base
+# Le plan gratuit de Supabase met en pause un projet inactif depuis une semaine.
+# Une petite requête chaque jour l'évite. La clé utilisée est la clé publique de l'app.
+on:
+  schedule:
+    - cron: '17 10 * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Requête à la base
+        run: |
+          URL=$(grep -oP "SUPABASE_URL = '\K[^']+" src/config.js)
+          CLE=$(grep -oP "SUPABASE_CLE = '\K[^']+" src/config.js)
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/rest/v1/postes?select=code&limit=1" -H "apikey: $CLE" -H "Authorization: Bearer $CLE")
+          echo "Réponse : $code"
+          test "$code" = "200"
