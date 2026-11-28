@@ -54,6 +54,11 @@ export function verifier({ affectations, joursSpeciaux, personnes, debut, fin })
         }
       }
     }
+    for (const a of liste) {
+      if (!a.personne_id || a.statut === 'aucun') continue;
+      const vac = joursSpeciaux.find((j) => j.type === 'vacances' && j.personne_id === a.personne_id && j.date_debut <= date && date <= j.date_fin);
+      if (vac) alertes.push({ date, code: 'EN_VACANCES', gravite: 'conflit', message: `${nom(a.personne_id)} est en vacances ce jour-là (${vac.libelle})` });
+    }
     for (const a of liste) if (a.inconnu)
       alertes.push({ date, code: 'NOM_INCONNU', gravite: 'conflit', message: `Nom inconnu : « ${a.nom_lu} » (${a.poste})` });
   }

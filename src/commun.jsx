@@ -25,7 +25,7 @@ export function Nom({ p, portion }) {
 
 /** Rendu d'une case (affectation) selon le poste et son statut */
 export function ValeurCase({ a, poste, personnes, obligatoireOuvert }) {
-  if (!a) {
+  if (!a || (!a.personne_id && a.statut === 'confirme' && !a.texte)) {
     if (obligatoireOuvert) return <span className="badge b-rouge">Non assigné</span>;
     return <span className="vide">—</span>;
   }

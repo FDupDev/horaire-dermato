@@ -84,3 +84,24 @@ button { cursor: pointer; }
 table.tab { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.tab td, table.tab th { padding: 6px 4px; border-top: 1px solid var(--ligne); text-align: left; vertical-align: top; }
 .lien { background: none; border: 0; color: var(--accent); padding: 4px 0; text-decoration: underline; }
+.case-mois { min-height: 76px; }
+.case-mois .barre { font-size: 10.5px; line-height: 1.35; display: flex; align-items: center; gap: 3px; }
+.tag-site { font-size: 9px; font-weight: 800; opacity: .85; background: rgba(0,0,0,.18); border-radius: 3px; padding: 0 3px; flex: none; }
+.site-M .tag-site { background: var(--accent-doux); color: var(--accent); }
+.case-mois .evt { font-weight: 500; font-size: 9.5px; color: var(--doux); }
+.case-mois .stag { font-size: 9.5px; color: var(--doux); }
+.voile { position: fixed; inset: 0; background: rgba(10,15,20,.45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.feuille { background: var(--fond); width: 100%; max-width: 640px; max-height: 92dvh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 16px 16px calc(env(safe-area-inset-bottom) + 16px); }
+.feuille h3 { margin: 0 0 4px; font-size: 18px; }
+.rangee.modifiable { cursor: pointer; }
+.rangee.modifiable:active { background: var(--accent-doux); }
+.crayon { color: var(--doux); font-size: 14px; flex: none; }
+.ajouter { border: 1px dashed var(--ligne); background: none; color: var(--accent); border-radius: 10px; padding: 8px 10px; font-weight: 600; font-size: 14px; }
+.bouton.danger { background: var(--rouge-doux); color: var(--rouge); }
+.choix { display: flex; flex-wrap: wrap; gap: 6px; }
+.choix button { border: 1px solid var(--ligne); background: var(--carte); border-radius: 999px; padding: 8px 12px; font-size: 14px; min-height: 40px; display: inline-flex; gap: 6px; align-items: center; }
+.choix button.actif { border-color: var(--accent); background: var(--accent-doux); color: var(--accent); font-weight: 650; }
+.grille { gap: 3px; }
+.case-mois { padding: 3px; }
+.case-mois .barre { padding: 1px 3px; font-size: 10px; letter-spacing: -.1px; }
+.tag-site { font-size: 8.5px; padding: 0 2px; }

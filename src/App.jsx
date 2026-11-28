@@ -97,7 +97,7 @@ export default function App() {
         </div>
       )}
       {hors && <div className="bandeau b-ambre">Hors ligne : affichage de la dernière version téléchargée ({new Date(d.charge_le).toLocaleString('fr-CA', { dateStyle: 'medium', timeStyle: 'short' })}).</div>}
-      {onglet === 'jour' && <Journee d={d} idx={idx} date={date} setDate={setDate} />}
+      {onglet === 'jour' && <Journee d={d} idx={idx} date={date} setDate={setDate} peutModifier={estAdmin} recharger={recharger} />}
       {onglet === 'semaine' && <Semaine d={d} idx={idx} date={date} setDate={setDate} allerJour={allerJour} />}
       {onglet === 'mois' && <Mois d={d} idx={idx} date={date} setDate={setDate} allerJour={allerJour} />}
       {onglet === 'moi' && (
