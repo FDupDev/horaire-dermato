@@ -5,6 +5,95 @@ import { analyserClasseur } from '../lib/importExcel.js';
 import { verifier } from '../lib/regles.js';
 import { formatCourt, MOIS } from '../lib/dates.js';
 import { VERSION } from '../config.js';
+import { LIB_RAISON } from './MesChangements.jsx';
+
+const LIB_POSTE = { GARDE: 'Garde', HCLM1: 'HCLM1', HCLM2: 'HCLM2', MEDSPE1: 'MedSpe1', MEDSPE2: 'MedSpe2', STAG_HCLM: 'Stagiaire HCLM', STAG_MEDSPE: 'Stagiaire MedSpe' };
+const SITE_DE = { GARDE: 'HCLM', HCLM1: 'HCLM', HCLM2: 'HCLM', STAG_HCLM: 'HCLM', MEDSPE1: 'MEDSPE', MEDSPE2: 'MEDSPE', STAG_MEDSPE: 'MEDSPE' };
+
+function Avis({ d, recharger, allerJour }) {
+  const [liste, setListe] = useState(null);
+  const [tous, setTous] = useState(false);
+  const [erreur, setErreur] = useState('');
+  const [occupe, setOccupe] = useState('');
+  const [choix, setChoix] = useState({});
+  const nom = (id) => d.personnes.find((p) => p.id === id)?.nom_affiche || '?';
+  const charger = async () => {
+    const { data, error } = await supabase.rpc('admin_avis', { tous });
+    if (error) setErreur(error.message); else setListe(data);
+  };
+  useEffect(() => { charger(); }, [tous]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const candidats = (v) => d.personnes.filter((p) => {
+    if (!p.actif || p.dev || p.type !== 'medecin' || p.id === v.personne_id) return false;
+    if (d.jours_speciaux.some((j) => j.type === 'vacances' && j.personne_id === p.id && j.date_debut <= v.date && v.date <= j.date_fin)) return false;
+    const jour = d.affectations.filter((a) => a.date === v.date && a.personne_id === p.id);
+    return !jour.some((a) => SITE_DE[a.poste] && SITE_DE[a.poste] !== v.site) && !jour.some((a) => v.postes.includes(a.poste));
+  });
+  const nbRemplacements = (id) => (d.avis || []).filter((v) => v.statut === 'remplace' && v.remplacant_id === id).length;
+
+  const decider = async (v, decision, remplacant = null) => {
+    setOccupe(v.id + decision); setErreur('');
+    const { error } = await supabase.rpc('admin_traiter_avis', { avis_id: v.id, decision, remplacant });
+    setOccupe('');
+    if (error) { setErreur(error.message); return; }
+    await recharger(); await charger();
+  };
+
+  if (!liste) return <div className="carte">{erreur ? <div className="erreur">{erreur}</div> : 'Chargement…'}</div>;
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+        <span className="petit">{tous ? 'Tous les changements' : `${liste.length} à traiter`}</span>
+        <button className="lien" onClick={() => setTous(!tous)}>{tous ? 'Seulement à traiter' : 'Voir l\'historique'}</button>
+      </div>
+      {erreur && <div className="erreur">{erreur}</div>}
+      {liste.length === 0 && <div className="carte vide">Rien à traiter. Quand un médecin se retire ou s'ajoute, ça apparaît ici.</div>}
+      {liste.map((v) => {
+        const cands = v.type === 'retrait' && v.site === 'HCLM' ? candidats(v) : [];
+        const fait = v.statut !== 'a_traiter';
+        return (
+          <div className="carte" key={v.id}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6, flexWrap: 'wrap' }}>
+              {v.conflit === 'DECOUVERTURE' && !fait && <span className="badge b-rouge">Garde découverte</span>}
+              <span className={`badge ${v.type === 'retrait' ? 'b-ambre' : 'b-vert'}`}>{v.type === 'retrait' ? 'Retrait' : 'Ajout'}</span>
+              {fait && <span className="badge b-bleu">{({ remplace: 'Remplacé', decouverture_acceptee: 'Découverture acceptée', annule: 'Annulé', vu: 'Vu' })[v.statut]}</span>}
+            </div>
+            <div><b>{nom(v.personne_id)}</b> {v.type === 'retrait' ? 's\'est retiré(e) de' : 's\'est ajouté(e) à'} <b>{v.postes.map((c) => LIB_POSTE[c] || c).join(' + ')}</b></div>
+            <button className="lien" onClick={() => allerJour(v.date)}>{formatCourt(v.date)} ›</button>
+            {(v.raison_categorie || v.note) && <div className="petit">{v.raison_categorie ? LIB_RAISON[v.raison_categorie] : ''}{v.note ? ` · « ${v.note} »` : ''}</div>}
+            {v.auteur_id && v.auteur_id !== v.personne_id && <div className="petit">Fait par {nom(v.auteur_id)}</div>}
+            {fait && v.remplacant_id && <div className="petit">Remplacé par {nom(v.remplacant_id)}</div>}
+            {!fait && v.type === 'retrait' && v.site === 'HCLM' && (
+              <>
+                <label className="etiquette">Remplacer par</label>
+                {cands.length === 0 ? <p className="petit">Aucun médecin disponible (vacances ou autre site).</p> : (
+                  <div className="choix">
+                    {cands.map((p) => (
+                      <button key={p.id} className={choix[v.id] === p.id ? 'actif' : ''} onClick={() => setChoix({ ...choix, [v.id]: p.id })}>
+                        <span className="pastille" style={{ background: p.couleur }} />{p.nom_affiche}<span className="petit">· {nbRemplacements(p.id)} rempl.</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+                  <button className="bouton" disabled={!choix[v.id] || !!occupe} onClick={() => decider(v, 'remplace', choix[v.id])}>Remplacer</button>
+                  {v.conflit === 'DECOUVERTURE' && <button className="bouton danger" disabled={!!occupe} onClick={() => decider(v, 'decouverture_acceptee')}>Accepter la découverture</button>}
+                  <button className="bouton secondaire" disabled={!!occupe} onClick={() => decider(v, 'annule')}>Annuler le retrait (remettre {nom(v.personne_id)})</button>
+                </div>
+              </>
+            )}
+            {!fait && !(v.type === 'retrait' && v.site === 'HCLM') && (
+              <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                <button className="bouton" style={{ flex: 1 }} disabled={!!occupe} onClick={() => decider(v, 'vu')}>OK</button>
+                <button className="bouton secondaire" style={{ flex: 1 }} disabled={!!occupe} onClick={() => decider(v, 'annule')}>Annuler {v.type === 'retrait' ? 'le retrait' : 'l\'ajout'}</button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 function Importer({ d, recharger }) {
   const [fichier, setFichier] = useState(null);
@@ -162,17 +251,19 @@ function Personnes() {
   );
 }
 
-export default function Admin({ d, recharger }) {
-  const [onglet, setOnglet] = useState('personnes');
+export default function Admin({ d, recharger, allerJour }) {
+  const [onglet, setOnglet] = useState('avis');
+  const nbAvis = (d.avis || []).filter((v) => v.statut === 'a_traiter').length;
   const derniere = d.publications.at(-1);
   return (
     <div>
       <div className="entete"><h1>Administration</h1></div>
       <div className="segments">
-        {[['personnes', 'Personnes'], ['import', 'Importer'], ['infos', 'Infos']].map(([k, l]) => (
+        {[['avis', `Changements${nbAvis ? ` (${nbAvis})` : ''}`], ['personnes', 'Personnes'], ['import', 'Importer'], ['infos', 'Infos']].map(([k, l]) => (
           <button key={k} className={onglet === k ? 'actif' : ''} onClick={() => setOnglet(k)}>{l}</button>
         ))}
       </div>
+      {onglet === 'avis' && <Avis d={d} recharger={recharger} allerJour={allerJour} />}
       {onglet === 'import' && <Importer d={d} recharger={recharger} />}
       {onglet === 'personnes' && <Personnes />}
       {onglet === 'infos' && (

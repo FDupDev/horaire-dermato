@@ -81,7 +81,8 @@ export default function App() {
   const simule = profil.dev && voirComme ? d.personnes.find((p) => p.id === voirComme) : null;
   const vu = simule || profil;
   const estAdmin = vu.role === 'admin';
-  const onglets = estAdmin ? [...ONGLETS, { k: 'admin', l: 'Admin', ic: '⚙' }] : ONGLETS;
+  const nbAvis = (d.avis || []).filter((v) => v.statut === 'a_traiter').length;
+  const onglets = estAdmin ? [...ONGLETS, { k: 'admin', l: nbAvis ? `Admin (${nbAvis})` : 'Admin', ic: '⚙' }] : ONGLETS;
   const allerJour = (j) => { setDate(j); setOnglet('jour'); window.scrollTo(0, 0); };
 
   return (
@@ -97,7 +98,7 @@ export default function App() {
         </div>
       )}
       {hors && <div className="bandeau b-ambre">Hors ligne : affichage de la dernière version téléchargée ({new Date(d.charge_le).toLocaleString('fr-CA', { dateStyle: 'medium', timeStyle: 'short' })}).</div>}
-      {onglet === 'jour' && <Journee d={d} idx={idx} date={date} setDate={setDate} peutModifier={estAdmin} recharger={recharger} />}
+      {onglet === 'jour' && <Journee d={d} idx={idx} date={date} setDate={setDate} peutModifier={estAdmin} recharger={recharger} moi={vu} agirComme={simule?.id || null} allerAvis={() => setOnglet('admin')} />}
       {onglet === 'semaine' && <Semaine d={d} idx={idx} date={date} setDate={setDate} allerJour={allerJour} />}
       {onglet === 'mois' && <Mois d={d} idx={idx} date={date} setDate={setDate} allerJour={allerJour} />}
       {onglet === 'moi' && (
@@ -110,7 +111,7 @@ export default function App() {
           </div>
         </>
       )}
-      {onglet === 'admin' && estAdmin && <Admin d={d} recharger={recharger} />}
+      {onglet === 'admin' && estAdmin && <Admin d={d} recharger={recharger} allerJour={allerJour} />}
       <nav className="nav"><div className="nav-interieur">
         {onglets.map((o) => (
           <button key={o.k} className={onglet === o.k ? 'actif' : ''} onClick={() => { setOnglet(o.k); window.scrollTo(0, 0); }}>

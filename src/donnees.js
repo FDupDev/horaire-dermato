@@ -21,14 +21,15 @@ async function toutLire(table, colonnes, ordre) {
 }
 
 export async function chargerTout() {
-  const [postes, personnes, affectations, jours_speciaux, publications] = await Promise.all([
+  const [postes, personnes, affectations, jours_speciaux, publications, avis] = await Promise.all([
     toutLire('postes', '*', 'ordre'),
     toutLire('personnes', 'id, nom_affiche, prenom, nom, titre, type, niveau, universite, couleur, role, actif, alias, dev', 'nom_affiche'),
     toutLire('affectations', 'id, date, poste, personne_id, texte, portion, statut, note', 'date'),
     toutLire('jours_speciaux', '*', 'date_debut'),
     toutLire('publications', 'id, periode_debut, periode_fin, fichier_nom, publie_le', 'publie_le'),
+    toutLire('avis', 'id, cree_le, type, date, postes, site, personne_id, raison_categorie, statut, remplacant_id, traite_le', 'date'),
   ]);
-  const d = { postes, personnes, affectations, jours_speciaux, publications, charge_le: new Date().toISOString() };
+  const d = { postes, personnes, affectations, jours_speciaux, publications, avis, charge_le: new Date().toISOString() };
   try { localStorage.setItem(CLE_CACHE, JSON.stringify(d)); } catch { /* espace plein : tant pis */ }
   return d;
 }
