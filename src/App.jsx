@@ -26,6 +26,8 @@ export default function App() {
   const [onglet, setOnglet] = useState('jour');
   const [date, setDate] = useState(aujourdhui());
   const [dateAjustee, setDateAjustee] = useState(false);
+  const [voirComme, setVoirComme] = useState(() => { try { return localStorage.getItem('horaire-voir-comme') || ''; } catch { return ''; } });
+  const changerVoirComme = (id) => { setVoirComme(id); setOnglet('jour'); try { localStorage.setItem('horaire-voir-comme', id); } catch { /* rien */ } };
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -74,23 +76,36 @@ export default function App() {
   if (profil === null) return <div className="app"><PasAcces session={session} apresInit={chargerProfil} /></div>;
   if (!d || !idx) return <div className="app centre petit" style={{ paddingTop: 80 }}>Chargement de l'horaire…</div>;
 
-  const estAdmin = profil.role === 'admin';
+  // Mode dev : Francis peut voir l'app comme n'importe quelle personne (affichage seulement ;
+  // côté serveur, il garde ses droits d'administrateur).
+  const simule = profil.dev && voirComme ? d.personnes.find((p) => p.id === voirComme) : null;
+  const vu = simule || profil;
+  const estAdmin = vu.role === 'admin';
   const onglets = estAdmin ? [...ONGLETS, { k: 'admin', l: 'Admin', ic: '⚙' }] : ONGLETS;
   const allerJour = (j) => { setDate(j); setOnglet('jour'); window.scrollTo(0, 0); };
 
   return (
     <div className="app">
       <Installer />
+      {profil.dev && (
+        <div className="bandeau b-violet" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <b>Mode dev</b><span>voir comme</span>
+          <select className="champ" style={{ flex: 1, minHeight: 38, padding: '6px 10px' }} value={voirComme} onChange={(e) => changerVoirComme(e.target.value)}>
+            <option value="">Moi (administrateur dev)</option>
+            {d.personnes.filter((p) => !p.dev && p.actif).map((p) => <option key={p.id} value={p.id}>{p.nom_affiche} ({p.role === 'admin' ? 'administratrice' : p.role})</option>)}
+          </select>
+        </div>
+      )}
       {hors && <div className="bandeau b-ambre">Hors ligne : affichage de la dernière version téléchargée ({new Date(d.charge_le).toLocaleString('fr-CA', { dateStyle: 'medium', timeStyle: 'short' })}).</div>}
       {onglet === 'jour' && <Journee d={d} idx={idx} date={date} setDate={setDate} />}
       {onglet === 'semaine' && <Semaine d={d} idx={idx} date={date} setDate={setDate} allerJour={allerJour} />}
       {onglet === 'mois' && <Mois d={d} idx={idx} date={date} setDate={setDate} allerJour={allerJour} />}
       {onglet === 'moi' && (
         <>
-          <MonHoraire d={d} idx={idx} profil={profil} allerJour={allerJour} />
+          <MonHoraire key={vu.id} d={d} idx={idx} profil={vu} allerJour={allerJour} />
           <div className="carte">
             <h2>Mon compte</h2>
-            <p style={{ marginTop: 0 }}>{profil.nom_affiche} · {session.user.email}</p>
+            <p style={{ marginTop: 0 }}>{vu.nom_affiche}{simule ? ' (simulé)' : ''} · {session.user.email}</p>
             <button className="bouton secondaire large" onClick={async () => { viderCache(); await supabase.auth.signOut(); setD(null); }}>Me déconnecter</button>
           </div>
         </>

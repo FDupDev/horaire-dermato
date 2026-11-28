@@ -23,7 +23,7 @@ async function toutLire(table, colonnes, ordre) {
 export async function chargerTout() {
   const [postes, personnes, affectations, jours_speciaux, publications] = await Promise.all([
     toutLire('postes', '*', 'ordre'),
-    toutLire('personnes', 'id, nom_affiche, prenom, nom, titre, type, niveau, universite, couleur, role, actif, alias', 'nom_affiche'),
+    toutLire('personnes', 'id, nom_affiche, prenom, nom, titre, type, niveau, universite, couleur, role, actif, alias, dev', 'nom_affiche'),
     toutLire('affectations', 'id, date, poste, personne_id, texte, portion, statut, note', 'date'),
     toutLire('jours_speciaux', '*', 'date_debut'),
     toutLire('publications', 'id, periode_debut, periode_fin, fichier_nom, publie_le', 'publie_le'),
