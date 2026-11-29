@@ -12,9 +12,9 @@ import Admin from './screens/Admin.jsx';
 import Installer from './Installer.jsx';
 
 const ONGLETS = [
-  { k: 'jour', l: 'Journée', ic: '◉' },
-  { k: 'semaine', l: 'Semaine', ic: '☰' },
   { k: 'mois', l: 'Mois', ic: '▦' },
+  { k: 'semaine', l: 'Semaine', ic: '☰' },
+  { k: 'jour', l: 'Journée', ic: '◉' },
   { k: 'moi', l: 'Mon horaire', ic: '★' },
 ];
 
@@ -23,7 +23,7 @@ export default function App() {
   const [profil, setProfil] = useState(undefined);
   const [d, setD] = useState(() => lireCache());
   const [hors, setHors] = useState(false);
-  const [onglet, setOnglet] = useState('jour');
+  const [onglet, setOnglet] = useState('mois');
   const [date, setDate] = useState(aujourdhui());
   const [dateAjustee, setDateAjustee] = useState(false);
   const [voirComme, setVoirComme] = useState(() => { try { return localStorage.getItem('horaire-voir-comme') || ''; } catch { return ''; } });
