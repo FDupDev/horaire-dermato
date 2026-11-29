@@ -1,6 +1,7 @@
 name: Réveil quotidien de la base
 # Le plan gratuit de Supabase met en pause un projet inactif depuis une semaine.
-# Une petite requête chaque jour l'évite. La clé utilisée est la clé publique de l'app.
+# Une petite requête chaque jour l'évite. La clé utilisée est la clé publique de l'app ;
+# la fonction ping() ne renvoie aucune donnée (seulement vrai/faux).
 on:
   schedule:
     - cron: '17 10 * * *'
@@ -14,6 +15,7 @@ jobs:
         run: |
           URL=$(grep -oP "SUPABASE_URL = '\K[^']+" src/config.js)
           CLE=$(grep -oP "SUPABASE_CLE = '\K[^']+" src/config.js)
-          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/rest/v1/postes?select=code&limit=1" -H "apikey: $CLE" -H "Authorization: Bearer $CLE")
+          code=$(curl -s -o /tmp/reponse.txt -w '%{http_code}' -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $CLE" -H "Authorization: Bearer $CLE" -H "Content-Type: application/json" -d '{}')
+          cat /tmp/reponse.txt; echo
           echo "Réponse : $code"
           test "$code" = "200"
