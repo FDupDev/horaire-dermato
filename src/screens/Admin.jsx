@@ -185,6 +185,27 @@ function Importer({ d, recharger }) {
   );
 }
 
+const URL_APP = 'https://fdupdev.github.io/horaire-dermato/';
+function texteInvitation(p) {
+  return `Bonjour,\n\nTu as maintenant accès à l'horaire de dermatologie (HCLM et MedSpe) sur ton téléphone :\n${URL_APP}\n\n`
+    + `1. Ouvre le lien (Safari sur iPhone, Chrome sur Android).\n`
+    + `2. Ajoute l'app à ton écran d'accueil (iPhone : Partager › « Sur l'écran d'accueil » ; Android : bouton « Installer »).\n`
+    + `3. Ouvre l'app depuis l'écran d'accueil et connecte-toi avec ce courriel : ${p.courriel}. Tu recevras un code par courriel.\n\n`
+    + `Tu pourras voir qui est où chaque jour, et te retirer ou t'ajouter à une journée.`;
+}
+function Inviter({ p }) {
+  const sujet = 'Accès à l\'horaire dermato HCLM / MedSpe';
+  const partager = async () => {
+    try { await navigator.share({ title: sujet, text: texteInvitation(p) }); } catch { /* annulé */ }
+  };
+  return (
+    <span style={{ display: 'inline-flex', gap: 10 }}>
+      <a className="lien" href={`mailto:${p.courriel}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(texteInvitation(p))}`}>Inviter par courriel</a>
+      {typeof navigator !== 'undefined' && navigator.share && <button className="lien" onClick={partager}>Texto…</button>}
+    </span>
+  );
+}
+
 function Personnes() {
   const [liste, setListe] = useState(null);
   const [erreur, setErreur] = useState('');
@@ -206,12 +227,15 @@ function Personnes() {
   return (
     <div className="carte">
       <h2>Personnes et accès</h2>
-      <p className="petit" style={{ marginTop: 0 }}>Pour donner accès à quelqu'un : inscris son courriel, puis envoie-lui le lien de l'app. Il se connecte avec un code reçu à cette adresse.</p>
+      <p className="petit" style={{ marginTop: 0 }}>Pour donner accès à quelqu'un : touche « Modifier », inscris son courriel et enregistre, puis touche « Inviter » : le message avec le lien et les consignes est déjà écrit.</p>
       <table className="tab"><tbody>
         {liste.map((p) => (
           <tr key={p.id}>
             <td><span className="pastille" style={{ background: p.couleur || '#8895a7', marginRight: 6 }} />{p.nom_affiche}{!p.actif && ' (inactif)'}<div className="petit">{p.courriel || 'pas de courriel'} · {p.role}</div></td>
-            <td style={{ textAlign: 'right' }}><button className="lien" onClick={() => setEdition({ ...p, alias: (p.alias || []).join(', ') })}>Modifier</button></td>
+            <td style={{ textAlign: 'right' }}>
+              <button className="lien" onClick={() => setEdition({ ...p, alias: (p.alias || []).join(', ') })}>Modifier</button>
+              {p.courriel && p.actif && !p.dev && <div><Inviter p={p} /></div>}
+            </td>
           </tr>
         ))}
       </tbody></table>
