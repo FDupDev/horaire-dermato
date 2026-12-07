@@ -1,11 +1,17 @@
 name: Réveil quotidien de la base
 # Le plan gratuit de Supabase met en pause un projet inactif depuis une semaine.
-# Une petite requête chaque jour l'évite. La clé utilisée est la clé publique de l'app ;
+# Supabase dit qu'« habituellement quelques requêtes par jour » suffisent : une seule
+# par jour n'a pas suffi (avertissement reçu le 7 déc. 2026). On en fait donc 4 par jour.
+# GitHub retarde ou saute parfois les tâches planifiées, d'où les horaires répartis.
+# La clé utilisée est la clé publique de l'app ;
 # la fonction ping() ne renvoie aucune donnée (seulement vrai/faux).
 on:
   schedule:
-    - cron: '17 10 * * *'
+    - cron: '17 1,7,13,19 * * *'
   workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
 jobs:
   ping:
     runs-on: ubuntu-latest
@@ -19,3 +25,10 @@ jobs:
           cat /tmp/reponse.txt; echo
           echo "Réponse : $code"
           test "$code" = "200"
+      - name: Garder la tâche planifiée active
+        # GitHub désactive les tâches planifiées d'un dépôt public après 60 jours sans commit.
+        # Réactiver la tâche par l'API remet ce compteur à zéro.
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/reveil.yml/enable" || true
